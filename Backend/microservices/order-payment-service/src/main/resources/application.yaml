@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: order-payment-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/order_payment_db
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+server:
+  port: 8084
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka
+  instance:
+    prefer-ip-address: true
