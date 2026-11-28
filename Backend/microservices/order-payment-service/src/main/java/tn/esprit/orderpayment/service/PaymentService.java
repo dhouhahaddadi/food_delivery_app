@@ -36,7 +36,7 @@ public class PaymentService {
     public PaymentResponse pay(PaymentRequest request) {
         Order order = orderService.getOrderEntity(request.orderId());
 
-        if (order.getStatus() == OrderStatus.PAID || order.getPayment() != null) {
+        if (order.getStatus() == OrderStatus.PAID) {
             throw new ConflictException("Order is already paid");
         }
         if (order.getStatus() == OrderStatus.CANCELLED) {
@@ -62,10 +62,9 @@ public class PaymentService {
         }
 
         order.setPayment(payment);
-        Payment savedPayment = paymentRepository.save(payment);
         orderRepository.save(order);
-
-        return PaymentMapper.toResponse(savedPayment);
+        Payment saved = paymentRepository.save(payment);
+        return PaymentMapper.toResponse(saved);
     }
 
     // GET /payments/{id}
