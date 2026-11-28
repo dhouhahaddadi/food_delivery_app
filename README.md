@@ -85,14 +85,17 @@ Format commun des événements : `eventId`, `eventType`, `occurredAt`, `aggregat
 ```
 food_delivery_app/
 ├── Backend/
-│   ├── user-service/
-│   ├── restaurant-service/
-│   ├── order-payment-service/
-│   ├── delivery-service/
-│   ├── recommendation-service/
-│   ├── food-waste-service/
-│   ├── smart-nutrition-service/
-│   └── infrastructure/        # gateway, eureka, config-server, docker-compose
+│   └── microservices/
+│       ├── eureka-server/          # annuaire des services (port 8761)
+│       ├── api-gateway/            # point d'entrée unique (port 8080)
+│       ├── user-service/
+│       ├── restaurant-service/
+│       ├── order-payment-service/
+│       ├── delivery-service/
+│       ├── recommendation-service/
+│       ├── food-waste-service/
+│       ├── smart-nutrition-service/
+│       └── README.md               # comment brancher un service sur Eureka
 ├── Frontend/                  # application React
 ├── Documentation/
 │   ├── Presentation/          # présentation de la séance 4
@@ -123,20 +126,22 @@ food_delivery_app/
 ### Plateforme complète
 
 ```bash
-cd Backend/infrastructure
-docker compose up --build
+cd Backend/microservices/eureka-server && ./mvnw spring-boot:run
+cd Backend/microservices/api-gateway   && ./mvnw spring-boot:run
 ```
+
+Puis lancer chaque microservice (voir `Backend/microservices/README.md`).
 
 ### Un microservice seul (exemple : Restaurant Service)
 
 ```bash
-cd Backend/restaurant-service
+cd Backend/microservices/restaurant-service
 ./mvnw spring-boot:run
 ```
 
 Sous Windows PowerShell : `.\mvnw spring-boot:run`
 
-Configurer la connexion PostgreSQL dans `src/main/resources/application.properties`. La documentation Swagger est disponible sur `/swagger-ui.html` du service.
+Configurer la connexion PostgreSQL dans `src/main/resources/application.yaml`. La documentation Swagger est disponible sur `/swagger-ui.html` du service.
 
 ### Frontend
 

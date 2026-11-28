@@ -12,8 +12,8 @@ Versions communes : **Java 17**, **Spring Boot 4.2.0**, **Spring Cloud 2026.0.0*
 ### Démarrage (dans cet ordre)
 
 ```bash
-cd Backend/eureka-server && ./mvnw spring-boot:run
-cd Backend/api-gateway   && ./mvnw spring-boot:run
+cd Backend/microservices/eureka-server && ./mvnw spring-boot:run
+cd Backend/microservices/api-gateway   && ./mvnw spring-boot:run
 ```
 
 Puis lancez vos services. Attendez ~30 s : ils apparaissent sur http://localhost:8761.
