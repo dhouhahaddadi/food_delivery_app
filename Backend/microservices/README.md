@@ -91,6 +91,7 @@ Le `spring.application.name` doit être **exactement** celui-ci, sinon la gatewa
 | Livraisons              | `delivery-service`        | 8083 | `/deliveries/**`               |
 | Commandes & paiements   | `order-payment-service`   | 8084 | `/orders/**`, `/payments/**`   |
 | Nutrition intelligente  | `smart-nutrition-service` | 8085 | `/nutrition/**`                |
+| Anti-gaspillage         | `food-waste-service`      | 8086 | `/food-waste/**`               |
 
 ### 4. Préfixer vos contrôleurs
 

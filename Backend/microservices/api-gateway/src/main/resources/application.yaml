@@ -26,6 +26,10 @@ spring:
               uri: lb://smart-nutrition-service
               predicates:
                 - Path=/nutrition/**
+            - id: food-waste-service
+              uri: lb://food-waste-service
+              predicates:
+                - Path=/food-waste/**
 
 server:
   port: 8080
