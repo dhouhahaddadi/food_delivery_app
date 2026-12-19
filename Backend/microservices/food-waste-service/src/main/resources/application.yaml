@@ -1,6 +1,17 @@
 spring:
   application:
     name: food-waste-service
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 3000
+            logger-level: basic
+    circuitbreaker:
+      resilience4j:
+        disable-thread-pool: true # appel dans le thread de la requête, timeouts Feign ci-dessus
   datasource:
     url: jdbc:postgresql://localhost:5432/food_waste_db
     username: ${DB_USERNAME:postgres}
@@ -17,3 +28,8 @@ eureka:
       defaultZone: http://localhost:8761/eureka
   instance:
     prefer-ip-address: true
+
+# Affiche chaque appel Feign dans la console (---> GET http://...)
+logging:
+  level:
+    food_waste_service.client: DEBUG
