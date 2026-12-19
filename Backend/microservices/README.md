@@ -108,6 +108,10 @@ Exemple : `GET http://localhost:8080/api/restaurants/1` → `restaurant-service`
 Si votre service a besoin d'un nouveau préfixe, il faut l'ajouter à sa route dans
 `api-gateway/src/main/resources/application.yaml` (prévenir le groupe avant).
 
+### 5. Appeler un autre service
+
+Par son nom Eureka, avec OpenFeign : voir [COMMUNICATION_SYNCHRONE.md](COMMUNICATION_SYNCHRONE.md).
+
 ### Vérifier
 
 1. Votre service apparaît en `UP` sur http://localhost:8761.

@@ -23,6 +23,15 @@ Microservice **Order & Payment** de FoodExpress (AWD) — port **8084**, enregis
 | POST | /orders | créer un panier `{"userId":1,"restaurantId":1}` |
 | GET | /orders/{id} | consulter une commande |
 | GET | /orders?userId=1 | commandes d'un utilisateur |
+| GET | /orders/{id}/details | commande + client + restaurant |
+| POST | /orders/{id}/items | ajouter un plat `{"dishId":1,"quantity":2,"offerId":null}` ; prix donné par restaurant-service |
+| DELETE | /orders/{id}/items/{itemId} | retirer un plat |
+| PUT | /orders/{id}/confirm | vérifie l'utilisateur et les plats, réserve les offres |
+| PUT | /orders/{id}/cancel | annuler (libère les offres) |
+| POST | /payments | payer `{"orderId":1,"method":"CARD"}` |
+| GET | /payments/{id} | consulter un paiement |
+
+Appels vers les autres services : [COMMUNICATION_SYNCHRONE.md](../COMMUNICATION_SYNCHRONE.md)
 
 ## Structure
 `entity` · `repository` · `dto` · `mapper` · `service` · `controller` · `exception`

@@ -2,7 +2,10 @@ package tn.esprit.orderpayment.controller;
 
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import tn.esprit.orderpayment.dto.OrderDetailsResponse;
 import tn.esprit.orderpayment.dto.OrderItemRequest;
 import tn.esprit.orderpayment.dto.OrderRequest;
 import tn.esprit.orderpayment.dto.OrderResponse;
@@ -62,19 +66,33 @@ public class OrderController {
 		return orderService.findByUserId(userId);
 	}
 
-	// POST /orders/{id}/items : ajouter un plat au panier (200 / 404 / 409)
+	// GET /orders/{id}/details : commande enrichie avec le client et le restaurant (200 / 404 / 503)
+	@GetMapping("/{id}/details")
+	public OrderDetailsResponse findDetails(@PathVariable Long id) {
+		return orderService.findDetails(id);
+	}
+
+	// POST /orders/{id}/items : ajouter un plat au panier (201 / 404 / 409 / 503)
 	@PostMapping("/{id}/items")
+	@ResponseStatus(HttpStatus.CREATED)
 	public OrderResponse addItem(@PathVariable Long id, @Valid @RequestBody OrderItemRequest request) {
 		return orderService.addItem(id, request);
 	}
 
-	// PUT /orders/{id}/confirm : confirmer la commande (200 / 404 / 409)
+	// DELETE /orders/{id}/items/{itemId} : retirer un plat du panier (204 / 404 / 409)
+	@DeleteMapping("/{id}/items/{itemId}")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	public void removeItem(@PathVariable Long id, @PathVariable Long itemId) {
+		orderService.removeItem(id, itemId);
+	}
+
+	// PUT /orders/{id}/confirm : confirmer la commande (200 / 404 / 409 / 503)
 	@PutMapping("/{id}/confirm")
 	public OrderResponse confirm(@PathVariable Long id) {
 		return orderService.confirm(id);
 	}
 
-	// PUT /orders/{id}/cancel : annuler la commande (200 / 404 / 409)
+	// PUT /orders/{id}/cancel : annuler la commande (200 / 404 / 409, 503 si une offre ne peut pas être libérée)
 	@PutMapping("/{id}/cancel")
 	public OrderResponse cancel(@PathVariable Long id) {
 		return orderService.cancel(id);

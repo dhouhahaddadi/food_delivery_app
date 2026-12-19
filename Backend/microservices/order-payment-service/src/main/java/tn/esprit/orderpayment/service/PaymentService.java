@@ -11,7 +11,6 @@ import tn.esprit.orderpayment.entity.PaymentStatus;
 import tn.esprit.orderpayment.exception.ConflictException;
 import tn.esprit.orderpayment.exception.ResourceNotFoundException;
 import tn.esprit.orderpayment.mapper.PaymentMapper;
-import tn.esprit.orderpayment.repository.OrderRepository;
 import tn.esprit.orderpayment.repository.PaymentRepository;
 
 import java.time.LocalDateTime;
@@ -21,14 +20,11 @@ import java.time.LocalDateTime;
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
-    private final OrderRepository orderRepository;
     private final OrderService orderService;
 
     public PaymentService(PaymentRepository paymentRepository,
-                          OrderRepository orderRepository,
                           OrderService orderService) {
         this.paymentRepository = paymentRepository;
-        this.orderRepository = orderRepository;
         this.orderService = orderService;
     }
 
@@ -48,7 +44,8 @@ public class PaymentService {
 
         boolean success = request.simulateSuccess() == null || request.simulateSuccess();
 
-        Payment payment = new Payment();
+        // Après un paiement refusé, on réutilise la même ligne : une commande a au plus un paiement
+        Payment payment = order.getPayment() != null ? order.getPayment() : new Payment();
         payment.setOrder(order);
         payment.setAmount(order.getTotalAmount());
         payment.setMethod(request.method().trim());
@@ -61,9 +58,9 @@ public class PaymentService {
             payment.setStatus(PaymentStatus.FAILED);
         }
 
-        order.setPayment(payment);
-        orderRepository.save(order);
+        // Un seul enregistrement : sauver aussi la commande insérait le paiement une deuxième fois (cascade)
         Payment saved = paymentRepository.save(payment);
+        order.setPayment(saved);
         return PaymentMapper.toResponse(saved);
     }
 

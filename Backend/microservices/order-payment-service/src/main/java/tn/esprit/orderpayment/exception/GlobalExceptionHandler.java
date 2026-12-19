@@ -29,6 +29,11 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.SERVICE_UNAVAILABLE, "Service unavailable", ex.getMessage());
     }
 
+    @ExceptionHandler(BadGatewayException.class)
+    public ProblemDetail handleBadGateway(BadGatewayException ex) {
+        return problem(HttpStatus.BAD_GATEWAY, "Bad gateway", ex.getMessage());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex) {
         Map<String, String> errors = new LinkedHashMap<>();

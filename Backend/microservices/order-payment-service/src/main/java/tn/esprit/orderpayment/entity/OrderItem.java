@@ -18,6 +18,7 @@ public class OrderItem {
 	private Long id;
 
 	private Long dishId;       // identifiant du plat (Restaurant Service)
+	private Long offerId;      // offre anti-gaspillage (Food Waste), null au prix normal
 	private int quantity;
 	private double unitPrice;  // prix figé au moment de l'ajout
 
@@ -34,6 +35,9 @@ public class OrderItem {
 
 	public Long getDishId() { return dishId; }
 	public void setDishId(Long dishId) { this.dishId = dishId; }
+
+	public Long getOfferId() { return offerId; }
+	public void setOfferId(Long offerId) { this.offerId = offerId; }
 
 	public int getQuantity() { return quantity; }
 	public void setQuantity(int quantity) { this.quantity = quantity; }

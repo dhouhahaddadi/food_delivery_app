@@ -17,7 +17,7 @@ public final class OrderMapper {
 	}
 
 	public static OrderItemResponse toResponse(OrderItem item) {
-		return new OrderItemResponse(item.getId(), item.getDishId(), item.getQuantity(), item.getUnitPrice());
+		return new OrderItemResponse(item.getId(), item.getDishId(), item.getQuantity(), item.getUnitPrice(), item.getOfferId());
 	}
 
 	public static OrderResponse toResponse(Order order) {
