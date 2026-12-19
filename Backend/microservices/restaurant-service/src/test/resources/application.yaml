@@ -1,0 +1,14 @@
+# Configuration des tests : base H2 en mémoire (mode PostgreSQL), pas d'Eureka
+spring:
+  datasource:
+    url: jdbc:h2:mem:restaurant_test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+eureka:
+  client:
+    enabled: false

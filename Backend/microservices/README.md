@@ -86,7 +86,7 @@ Le `spring.application.name` doit être **exactement** celui-ci, sinon la gatewa
 
 | Service                 | `spring.application.name` | Port | Routes exposées par la gateway |
 |-------------------------|---------------------------|------|--------------------------------|
-| Restaurants             | `restaurant-service`      | 8081 | `/restaurants/**`              |
+| Restaurants             | `restaurant-service`      | 8081 | `/api/restaurants/**`, `/api/menus/**`, `/api/categories/**`, `/api/dishes/**` |
 | Utilisateurs            | `user-service`            | 8082 | `/users/**`                    |
 | Livraisons              | `delivery-service`        | 8083 | `/deliveries/**`               |
 | Commandes & paiements   | `order-payment-service`   | 8084 | `/orders/**`, `/payments/**`   |
@@ -99,11 +99,14 @@ La gateway transmet le chemin tel quel. Vos contrôleurs doivent donc commencer 
 
 ```java
 @RestController
-@RequestMapping("/restaurants")
+@RequestMapping("/api/restaurants")
 public class RestaurantController { ... }
 ```
 
-Exemple : `GET http://localhost:8080/restaurants/1` → `restaurant-service` → `GET /restaurants/1`.
+Exemple : `GET http://localhost:8080/api/restaurants/1` → `restaurant-service` → `GET /api/restaurants/1`.
+
+Si votre service a besoin d'un nouveau préfixe, il faut l'ajouter à sa route dans
+`api-gateway/src/main/resources/application.yaml` (prévenir le groupe avant).
 
 ### Vérifier
 

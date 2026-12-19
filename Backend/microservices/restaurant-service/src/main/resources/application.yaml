@@ -9,6 +9,12 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+    # Les services renvoient des DTO : pas de chargement paresseux dans les contrôleurs
+    open-in-view: false
+    properties:
+      hibernate:
+        # Charge catégories et plats par lots (évite une requête par élément dans GET /menu)
+        default_batch_fetch_size: 50
 
 server:
   port: 8081

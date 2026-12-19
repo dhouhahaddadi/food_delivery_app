@@ -9,7 +9,7 @@ spring:
             - id: restaurant-service
               uri: lb://restaurant-service
               predicates:
-                - Path=/restaurants/**
+                - Path=/api/restaurants/**,/api/menus/**,/api/categories/**,/api/dishes/**
             - id: user-service
               uri: lb://user-service
               predicates:
