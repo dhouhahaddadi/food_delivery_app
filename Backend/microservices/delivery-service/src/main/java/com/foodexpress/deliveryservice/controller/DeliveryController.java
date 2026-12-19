@@ -31,8 +31,9 @@ public class DeliveryController {
     }
 
     @GetMapping
-    public List<DeliveryResponse> list(@RequestParam(required = false) DeliveryStatus status) {
-        return service.list(status);
+    public List<DeliveryResponse> list(@RequestParam(required = false) DeliveryStatus status,
+                                       @RequestParam(required = false) Long orderId) {
+        return service.list(status, orderId);
     }
 
     @PutMapping("/{id}/assign/{driverId}")
@@ -43,6 +44,11 @@ public class DeliveryController {
     @PutMapping("/{id}/status")
     public DeliveryResponse updateStatus(@PathVariable Long id, @Valid @RequestBody StatusRequest request) {
         return service.updateStatus(id, request.status());
+    }
+
+    @GetMapping("/{id}/history")
+    public List<StatusHistoryResponse> history(@PathVariable Long id) {
+        return service.history(id);
     }
 
     @GetMapping("/{id}/tracking")

@@ -1,0 +1,20 @@
+# Configuration des tests : base H2 en mémoire (mode PostgreSQL), pas d'Eureka
+spring:
+  datasource:
+    url: jdbc:h2:mem:delivery_service;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        disable-thread-pool: true
+
+server:
+  port: 0
+
+eureka:
+  client:
+    enabled: false

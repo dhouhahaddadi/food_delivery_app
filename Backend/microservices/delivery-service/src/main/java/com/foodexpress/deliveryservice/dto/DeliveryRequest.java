@@ -1,11 +1,12 @@
 package com.foodexpress.deliveryservice.dto;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 
+/** Les adresses ne sont pas envoyées : elles sont relevées auprès de user-service et restaurant-service. */
 public record DeliveryRequest(
         @NotNull Long orderId,
-        @NotBlank String pickupAddress,
-        @NotBlank String deliveryAddress,
-        Integer estimatedMinutes) {
+        @NotNull Long userId,
+        @NotNull Long restaurantId,
+        @Positive Integer estimatedMinutes) {
 }

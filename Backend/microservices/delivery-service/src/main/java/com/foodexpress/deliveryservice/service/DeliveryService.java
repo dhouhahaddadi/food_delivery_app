@@ -3,10 +3,12 @@ package com.foodexpress.deliveryservice.service;
 import com.foodexpress.deliveryservice.dto.*;
 import com.foodexpress.deliveryservice.entity.Delivery;
 import com.foodexpress.deliveryservice.entity.DeliveryStatus;
+import com.foodexpress.deliveryservice.entity.DeliveryStatusHistory;
 import com.foodexpress.deliveryservice.entity.Driver;
 import com.foodexpress.deliveryservice.exception.ConflictException;
 import com.foodexpress.deliveryservice.exception.NotFoundException;
 import com.foodexpress.deliveryservice.repository.DeliveryRepository;
+import com.foodexpress.deliveryservice.repository.DeliveryStatusHistoryRepository;
 import com.foodexpress.deliveryservice.repository.DriverRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,26 +31,40 @@ public class DeliveryService {
             DeliveryStatus.DELIVERED, Set.of(),
             DeliveryStatus.CANCELLED, Set.of());
 
+    /** Statuts pendant lesquels le livreur est occupé. */
+    private static final Set<DeliveryStatus> ACTIVE =
+            Set.of(DeliveryStatus.ASSIGNED, DeliveryStatus.PICKED_UP, DeliveryStatus.ON_THE_WAY);
+
     private final DeliveryRepository deliveries;
     private final DriverRepository drivers;
+    private final DeliveryStatusHistoryRepository history;
+    private final RemoteDirectory remote; // appels synchrones vers User et Restaurant
 
-    public DeliveryService(DeliveryRepository deliveries, DriverRepository drivers) {
+    public DeliveryService(DeliveryRepository deliveries, DriverRepository drivers,
+                           DeliveryStatusHistoryRepository history, RemoteDirectory remote) {
         this.deliveries = deliveries;
         this.drivers = drivers;
+        this.history = history;
+        this.remote = remote;
     }
 
     // ---- livraisons ----
 
+    /** Les adresses sont relevées une seule fois, ici : un changement ultérieur du profil ne les modifie pas. */
     public DeliveryResponse create(DeliveryRequest r) {
         if (deliveries.existsByOrderId(r.orderId())) {
             throw new ConflictException("Une livraison existe déjà pour la commande " + r.orderId());
         }
         Delivery d = new Delivery();
         d.setOrderId(r.orderId());
-        d.setPickupAddress(r.pickupAddress());
-        d.setDeliveryAddress(r.deliveryAddress());
+        d.setUserId(r.userId());
+        d.setRestaurantId(r.restaurantId());
+        d.setDeliveryAddress(remote.deliveryAddress(r.userId()));
+        d.setPickupAddress(remote.pickupAddress(r.restaurantId()));
         d.setEstimatedMinutes(r.estimatedMinutes());
-        return DeliveryResponse.from(deliveries.save(d));
+        deliveries.save(d);
+        addHistory(d, "Livraison créée");
+        return DeliveryResponse.from(d);
     }
 
     @Transactional(readOnly = true)
@@ -57,9 +73,15 @@ public class DeliveryService {
     }
 
     @Transactional(readOnly = true)
-    public List<DeliveryResponse> list(DeliveryStatus status) {
-        List<Delivery> found = status == null ? deliveries.findAll() : deliveries.findByStatus(status);
-        return found.stream().map(DeliveryResponse::from).toList();
+    public List<DeliveryResponse> list(DeliveryStatus status, Long orderId) {
+        List<Delivery> found;
+        if (orderId != null) {
+            found = deliveries.findByOrderId(orderId);
+        } else {
+            found = status == null ? deliveries.findAll() : deliveries.findByStatus(status);
+        }
+        return found.stream().filter(d -> status == null || d.getStatus() == status)
+                .map(DeliveryResponse::from).toList();
     }
 
     public DeliveryResponse assign(Long deliveryId, Long driverId) {
@@ -75,6 +97,7 @@ public class DeliveryService {
         d.setStatus(DeliveryStatus.ASSIGNED);
         d.setAssignedAt(LocalDateTime.now());
         driver.setAvailable(false);
+        addHistory(d, "Affectée au livreur " + driverId);
         return DeliveryResponse.from(d);
     }
 
@@ -84,6 +107,7 @@ public class DeliveryService {
             throw new ConflictException("Transition interdite : " + d.getStatus() + " -> " + next);
         }
         d.setStatus(next);
+        addHistory(d, null);
         if (next == DeliveryStatus.DELIVERED) {
             d.setDeliveredAt(LocalDateTime.now());
         }
@@ -91,6 +115,12 @@ public class DeliveryService {
             d.getDriver().setAvailable(true);
         }
         return DeliveryResponse.from(d);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StatusHistoryResponse> history(Long id) {
+        findDelivery(id);
+        return history.findByDeliveryIdOrderById(id).stream().map(StatusHistoryResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
@@ -110,10 +140,31 @@ public class DeliveryService {
         if (drivers.existsByUserId(r.userId())) {
             throw new ConflictException("Un livreur existe déjà pour l'utilisateur " + r.userId());
         }
+        remote.requireDriver(r.userId());
         Driver d = new Driver();
         d.setUserId(r.userId());
         d.setVehicleType(r.vehicleType());
         return DriverResponse.from(drivers.save(d));
+    }
+
+    @Transactional(readOnly = true)
+    public List<DriverResponse> listDrivers(Boolean available) {
+        List<Driver> found = available == null ? drivers.findAll() : drivers.findByAvailable(available);
+        return found.stream().map(DriverResponse::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DriverResponse getDriver(Long id) {
+        return DriverResponse.from(findDriver(id));
+    }
+
+    public DriverResponse updateAvailability(Long id, boolean available) {
+        Driver d = findDriver(id);
+        if (deliveries.existsByDriverIdAndStatusIn(id, ACTIVE)) {
+            throw new ConflictException("Le livreur a une livraison en cours");
+        }
+        d.setAvailable(available);
+        return DriverResponse.from(d);
     }
 
     public DriverResponse updateLocation(Long driverId, LocationRequest r) {
@@ -122,6 +173,10 @@ public class DeliveryService {
         d.setLongitude(r.longitude());
         d.setLocationUpdatedAt(LocalDateTime.now());
         return DriverResponse.from(d);
+    }
+
+    private void addHistory(Delivery d, String note) {
+        history.save(new DeliveryStatusHistory(d, note));
     }
 
     private Delivery findDelivery(Long id) {

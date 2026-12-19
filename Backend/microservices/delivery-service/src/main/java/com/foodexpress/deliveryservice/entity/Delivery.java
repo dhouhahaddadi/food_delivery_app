@@ -22,6 +22,13 @@ public class Delivery {
     @Column(name = "order_id", nullable = false, unique = true)
     private Long orderId;
 
+    /** Références logiques vers User et Restaurant (null pour les livraisons créées avant leur ajout). */
+    @Column(name = "user_id")
+    private Long userId;
+
+    @Column(name = "restaurant_id")
+    private Long restaurantId;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "driver_id")
     private Driver driver;

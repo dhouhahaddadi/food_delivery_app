@@ -22,13 +22,17 @@ Tous passent par la gateway : `http://localhost:8080/...`
 
 | Méthode | URI | Rôle | Codes |
 |---|---|---|---|
-| POST | /deliveries | Créer une livraison | 201, 400, 409 |
+| POST | /deliveries | Créer une livraison (`orderId`, `userId`, `restaurantId`) ; adresses relevées auprès de User et Restaurant | 201, 400, 404, 409, 503 |
 | GET | /deliveries/{id} | Consulter | 200, 404 |
-| GET | /deliveries?status= | Lister | 200 |
+| GET | /deliveries?status=&orderId= | Lister | 200 |
+| GET | /deliveries/{id}/history | Historique des statuts | 200, 404 |
 | PUT | /deliveries/{id}/assign/{driverId} | Affecter un livreur | 200, 404, 409 |
 | PUT | /deliveries/{id}/status | Changer le statut | 200, 400, 404, 409 |
 | GET | /deliveries/{id}/tracking | Suivre la livraison | 200, 404 |
-| POST | /deliveries/drivers | Créer un livreur | 201, 400, 409 |
+| POST | /deliveries/drivers | Créer un livreur (utilisateur actif de rôle `DRIVER`) | 201, 400, 404, 409, 503 |
+| GET | /deliveries/drivers?available= | Lister les livreurs | 200 |
+| GET | /deliveries/drivers/{id} | Consulter un livreur | 200, 404 |
+| PATCH | /deliveries/drivers/{id}/availability | Changer la disponibilité | 200, 400, 404, 409 |
 | PUT | /deliveries/drivers/{id}/location | Mettre à jour la position | 200, 400, 404 |
 
 Les routes livreurs sont sous `/deliveries/drivers` pour passer par la route `/deliveries/**` de la gateway.
@@ -38,4 +42,4 @@ Cycle de vie : PENDING → ASSIGNED → PICKED_UP → ON_THE_WAY → DELIVERED (
 ## À ajouter
 
 RabbitMQ (consomme `OrderReadyForDelivery`, publie `DeliveryAssigned` et `DeliveryCompleted`),
-OpenFeign vers User Service, sécurité.
+sécurité. Les appels synchrones sont décrits dans [COMMUNICATION_SYNCHRONE.md](../COMMUNICATION_SYNCHRONE.md).
