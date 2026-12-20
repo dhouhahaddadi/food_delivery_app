@@ -50,7 +50,7 @@ public class DeliveryService {
 
     // ---- livraisons ----
 
-    /** Les adresses sont relevées une seule fois, ici : un changement ultérieur du profil ne les modifie pas. */
+    /** Les adresses et les coordonnées du client sont relevées une seule fois, ici : un changement ultérieur du profil ne les modifie pas. */
     public DeliveryResponse create(DeliveryRequest r) {
         if (deliveries.existsByOrderId(r.orderId())) {
             throw new ConflictException("Une livraison existe déjà pour la commande " + r.orderId());
@@ -59,7 +59,10 @@ public class DeliveryService {
         d.setOrderId(r.orderId());
         d.setUserId(r.userId());
         d.setRestaurantId(r.restaurantId());
-        d.setDeliveryAddress(remote.deliveryAddress(r.userId()));
+        RemoteDirectory.Customer customer = remote.customer(r.userId());
+        d.setDeliveryAddress(customer.address());
+        d.setCustomerName(customer.name());
+        d.setCustomerPhone(customer.phone());
         d.setPickupAddress(remote.pickupAddress(r.restaurantId()));
         d.setEstimatedMinutes(r.estimatedMinutes());
         deliveries.save(d);

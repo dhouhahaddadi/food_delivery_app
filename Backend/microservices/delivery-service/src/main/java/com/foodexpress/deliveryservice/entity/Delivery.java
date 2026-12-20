@@ -43,6 +43,13 @@ public class Delivery {
     @Column(name = "delivery_address", nullable = false, length = 255)
     private String deliveryAddress;
 
+    /** Coordonnées du client pour le livreur (null pour les livraisons créées avant leur ajout). */
+    @Column(name = "customer_name", length = 255)
+    private String customerName;
+
+    @Column(name = "customer_phone", length = 255)
+    private String customerPhone;
+
     @Column(name = "estimated_minutes")
     private Integer estimatedMinutes;
 

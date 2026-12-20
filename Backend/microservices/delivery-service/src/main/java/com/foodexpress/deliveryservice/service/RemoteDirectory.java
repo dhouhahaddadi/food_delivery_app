@@ -28,13 +28,20 @@ public class RemoteDirectory {
         this.remote = remote;
     }
 
-    /** Adresse de livraison : l'adresse par défaut du client dans user-service. */
-    public String deliveryAddress(Long userId) {
-        UserDto.Address address = findUser(userId).defaultAddress();
+    /** Destinataire d'une livraison. phone est null si le client n'en a pas renseigné. */
+    public record Customer(String name, String phone, String address) {
+    }
+
+    /** Nom, téléphone et adresse par défaut du client, lus en un seul appel à user-service. */
+    public Customer customer(Long userId) {
+        UserDto user = findUser(userId);
+        UserDto.Address address = user.defaultAddress();
         if (address == null) {
             throw new ConflictException("Le client " + userId + " n'a aucune adresse de livraison");
         }
-        return join(address.street(), address.postalCode(), address.city());
+        String name = Stream.of(user.firstName(), user.lastName()).filter(Objects::nonNull)
+                .collect(Collectors.joining(" "));
+        return new Customer(name, user.phone(), join(address.street(), address.postalCode(), address.city()));
     }
 
     /** Adresse de retrait : celle du restaurant dans restaurant-service. */

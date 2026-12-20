@@ -40,7 +40,7 @@ class SynchronousCommunicationTests {
         USER.reset();
         RESTAURANT.reset();
         USER.on("GET /users/1", 200, """
-                {"id":1,"role":"CLIENT","status":"ACTIVE","defaultAddress":{"street":"1 rue A","postalCode":"1001","city":"Tunis"}}""");
+                {"id":1,"firstName":"Ali","lastName":"Ben Salah","phone":"20000000","role":"CLIENT","status":"ACTIVE","defaultAddress":{"street":"1 rue A","postalCode":"1001","city":"Tunis"}}""");
         RESTAURANT.on("GET /api/restaurants/1", 200, """
                 {"id":1,"name":"Chez Ali","address":"5 av. Bourguiba","city":"Ariana"}""");
     }
@@ -50,6 +50,8 @@ class SynchronousCommunicationTests {
         long order = IDS.incrementAndGet();
         createDelivery(order, 1, 1).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.deliveryAddress").value("1 rue A, 1001, Tunis"))
+                .andExpect(jsonPath("$.customerName").value("Ali Ben Salah"))
+                .andExpect(jsonPath("$.customerPhone").value("20000000"))
                 .andExpect(jsonPath("$.pickupAddress").value("Chez Ali, 5 av. Bourguiba, Ariana"));
         assertThat(USER.calls()).containsExactly("GET /users/1");
         assertThat(RESTAURANT.calls()).containsExactly("GET /api/restaurants/1");
