@@ -14,7 +14,7 @@ Un service appelle un autre **par son nom Eureka**, sans URL ni port. Il attend 
 | order-payment | food-waste | `GET /food-waste/offers/{id}` | ajout d'un plat avec `offerId` | prix réduit |
 | order-payment | food-waste | `POST /food-waste/offers/{id}/reservations` | confirmation | quantité réservée |
 | order-payment | food-waste | `DELETE /food-waste/reservations?orderId=` | annulation, confirmation échouée | quantité rendue |
-| delivery | user | `GET /users/{id}` | création d'une livraison, d'un livreur | adresse du client, rôle `DRIVER` vérifié |
+| delivery | user | `GET /users/{id}` | création d'une livraison, d'un livreur | adresse, nom et téléphone du client, rôle `DRIVER` vérifié |
 | delivery | restaurant | `GET /api/restaurants/{id}` | création d'une livraison | adresse de retrait |
 | food-waste | restaurant | `GET /api/dishes/{id}` | création d'une offre | existence, propriétaire, prix normal |
 | smart-nutrition | restaurant | `GET /api/dishes/{id}` | création ou remplacement d'une fiche | existence, propriétaire |

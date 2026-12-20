@@ -130,7 +130,7 @@ cd Backend/microservices/eureka-server && ./mvnw spring-boot:run
 cd Backend/microservices/api-gateway   && ./mvnw spring-boot:run
 ```
 
-Puis lancer chaque microservice (voir `Backend/microservices/README.md`).
+Puis lancer chaque microservice (voir `Documentation/README.md`).
 
 ### Un microservice seul (exemple : Restaurant Service)
 

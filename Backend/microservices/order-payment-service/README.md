@@ -31,7 +31,7 @@ Microservice **Order & Payment** de FoodExpress (AWD) — port **8084**, enregis
 | POST | /payments | payer `{"orderId":1,"method":"CARD"}` |
 | GET | /payments/{id} | consulter un paiement |
 
-Appels vers les autres services : [COMMUNICATION_SYNCHRONE.md](../COMMUNICATION_SYNCHRONE.md)
+Appels vers les autres services : [COMMUNICATION_SYNCHRONE.md](../../../Documentation/COMMUNICATION_SYNCHRONE.md)
 
 ## Structure
 `entity` · `repository` · `dto` · `mapper` · `service` · `controller` · `exception`

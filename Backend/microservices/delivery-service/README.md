@@ -22,7 +22,7 @@ Tous passent par la gateway : `http://localhost:8080/...`
 
 | Méthode | URI | Rôle | Codes |
 |---|---|---|---|
-| POST | /deliveries | Créer une livraison (`orderId`, `userId`, `restaurantId`) ; adresses relevées auprès de User et Restaurant | 201, 400, 404, 409, 503 |
+| POST | /deliveries | Créer une livraison (`orderId`, `userId`, `restaurantId`) ; adresses, nom et téléphone du client relevés auprès de User et Restaurant | 201, 400, 404, 409, 503 |
 | GET | /deliveries/{id} | Consulter | 200, 404 |
 | GET | /deliveries?status=&orderId= | Lister | 200 |
 | GET | /deliveries/{id}/history | Historique des statuts | 200, 404 |
@@ -42,4 +42,4 @@ Cycle de vie : PENDING → ASSIGNED → PICKED_UP → ON_THE_WAY → DELIVERED (
 ## À ajouter
 
 RabbitMQ (consomme `OrderReadyForDelivery`, publie `DeliveryAssigned` et `DeliveryCompleted`),
-sécurité. Les appels synchrones sont décrits dans [COMMUNICATION_SYNCHRONE.md](../COMMUNICATION_SYNCHRONE.md).
+sécurité. Les appels synchrones sont décrits dans [COMMUNICATION_SYNCHRONE.md](../../../Documentation/COMMUNICATION_SYNCHRONE.md).
