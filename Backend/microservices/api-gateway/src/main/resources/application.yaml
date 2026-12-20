@@ -30,6 +30,50 @@ spring:
               uri: lb://food-waste-service
               predicates:
                 - Path=/food-waste/**
+            # Documentation OpenAPI de chaque service, affichée par la page Swagger commune.
+            # PreserveHostHeader : « Try it out » appelle la gateway et non le port du service.
+            - id: restaurant-service-docs
+              uri: lb://restaurant-service
+              predicates:
+                - Path=/v3/api-docs/restaurant-service
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+            - id: user-service-docs
+              uri: lb://user-service
+              predicates:
+                - Path=/v3/api-docs/user-service
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+            - id: delivery-service-docs
+              uri: lb://delivery-service
+              predicates:
+                - Path=/v3/api-docs/delivery-service
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+            - id: order-payment-service-docs
+              uri: lb://order-payment-service
+              predicates:
+                - Path=/v3/api-docs/order-payment-service
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+            - id: smart-nutrition-service-docs
+              uri: lb://smart-nutrition-service
+              predicates:
+                - Path=/v3/api-docs/smart-nutrition-service
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
+            - id: food-waste-service-docs
+              uri: lb://food-waste-service
+              predicates:
+                - Path=/v3/api-docs/food-waste-service
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
 
 server:
   port: 8080
@@ -40,3 +84,20 @@ eureka:
       defaultZone: http://localhost:8761/eureka
   instance:
     prefer-ip-address: true
+
+# Page commune : http://localhost:8080/swagger-ui.html (liste déroulante en haut à droite)
+springdoc:
+  swagger-ui:
+    urls:
+      - name: Restaurant
+        url: /v3/api-docs/restaurant-service
+      - name: User
+        url: /v3/api-docs/user-service
+      - name: Delivery
+        url: /v3/api-docs/delivery-service
+      - name: Order & Payment
+        url: /v3/api-docs/order-payment-service
+      - name: Smart Nutrition
+        url: /v3/api-docs/smart-nutrition-service
+      - name: Food Waste
+        url: /v3/api-docs/food-waste-service
