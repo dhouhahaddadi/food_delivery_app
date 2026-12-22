@@ -1,0 +1,17 @@
+# Base MongoDB et RabbitMQ locaux pour le Recommendation Service (YummyGo)
+services:
+  recommendation-db:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+    volumes:
+      - recommendation-db-data:/data/db
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+volumes:
+  recommendation-db-data:
