@@ -24,6 +24,7 @@ import tn.esprit.restaurant_service.dto.RestaurantRequest;
 import tn.esprit.restaurant_service.dto.RestaurantResponse;
 import tn.esprit.restaurant_service.dto.StatusRequest;
 import tn.esprit.restaurant_service.entity.RestaurantStatus;
+import tn.esprit.restaurant_service.messaging.RestaurantEventPublisher;
 import tn.esprit.restaurant_service.service.CatalogService;
 import tn.esprit.restaurant_service.service.DishService;
 import tn.esprit.restaurant_service.service.RestaurantService;
@@ -39,13 +40,16 @@ public class RestaurantController {
 	private final RestaurantService restaurantService;
 	private final CatalogService catalogService;
 	private final DishService dishService;
+	private final RestaurantEventPublisher eventPublisher;
 
 	public RestaurantController(RestaurantService restaurantService,
 								CatalogService catalogService,
-								DishService dishService) {
+								DishService dishService,
+								RestaurantEventPublisher eventPublisher) {
 		this.restaurantService = restaurantService;
 		this.catalogService = catalogService;
 		this.dishService = dishService;
+		this.eventPublisher = eventPublisher;
 	}
 
 	// GET /api/restaurants?city=Tunis&status=ACTIVE : consulter les restaurants (filtres optionnels)
@@ -116,6 +120,16 @@ public class RestaurantController {
 			@PathVariable Long id,
 			@RequestBody @Size(max = 7, message = "at most 7 days") List<@Valid OpeningHoursRequest> request) {
 		return restaurantService.replaceOpeningHours(id, request);
+	}
+
+	// POST /api/restaurants/{id}/orders/{orderId}/ready : déclare la commande prête et publie OrderReadyForDelivery
+	@PostMapping("/{id}/orders/{orderId}/ready")
+	public ResponseEntity<Void> markOrderReady(@PathVariable Long id,
+											   @PathVariable Long orderId,
+											   @RequestParam(required = false) Long userId) {
+		restaurantService.findById(id);
+		eventPublisher.publishOrderReadyForDelivery(orderId, id, userId);
+		return ResponseEntity.accepted().build();
 	}
 
 	private URI location(Long id) {

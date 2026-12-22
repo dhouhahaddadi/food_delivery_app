@@ -11,6 +11,7 @@ import tn.esprit.orderpayment.entity.PaymentStatus;
 import tn.esprit.orderpayment.exception.ConflictException;
 import tn.esprit.orderpayment.exception.ResourceNotFoundException;
 import tn.esprit.orderpayment.mapper.PaymentMapper;
+import tn.esprit.orderpayment.messaging.OrderEventPublisher;
 import tn.esprit.orderpayment.repository.PaymentRepository;
 
 import java.time.LocalDateTime;
@@ -21,11 +22,14 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final OrderService orderService;
+    private final OrderEventPublisher eventPublisher;
 
     public PaymentService(PaymentRepository paymentRepository,
-                          OrderService orderService) {
+                          OrderService orderService,
+                          OrderEventPublisher eventPublisher) {
         this.paymentRepository = paymentRepository;
         this.orderService = orderService;
+        this.eventPublisher = eventPublisher;
     }
 
     // POST /payments : simule le paiement d'une commande confirmée
@@ -61,6 +65,11 @@ public class PaymentService {
         // Un seul enregistrement : sauver aussi la commande insérait le paiement une deuxième fois (cascade)
         Payment saved = paymentRepository.save(payment);
         order.setPayment(saved);
+        if (success) {
+            eventPublisher.publishOrderPaid(order);
+        } else {
+            eventPublisher.publishPaymentFailed(order.getId(), order.getRestaurantId());
+        }
         return PaymentMapper.toResponse(saved);
     }
 

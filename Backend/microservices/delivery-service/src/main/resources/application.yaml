@@ -21,9 +21,22 @@ spring:
       ddl-auto: update
     show-sql: true
     open-in-view: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        auto-startup: ${RABBITMQ_ENABLED:false}
 
 server:
   port: 8083
+
+delivery:
+  rabbitmq:
+    enabled: ${RABBITMQ_ENABLED:false}
+    exchange: ${YUMMYGO_EVENTS_EXCHANGE:yummygo.events}
 
 eureka:
   client:

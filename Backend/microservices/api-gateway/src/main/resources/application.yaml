@@ -30,6 +30,10 @@ spring:
               uri: lb://food-waste-service
               predicates:
                 - Path=/food-waste/**
+            - id: recommendation-service
+              uri: lb://recommendation-service
+              predicates:
+                - Path=/recommendations/**,/interactions/**,/preferences/**
             # Documentation OpenAPI de chaque service, affichée par la page Swagger commune.
             # PreserveHostHeader : « Try it out » appelle la gateway et non le port du service.
             - id: restaurant-service-docs
@@ -74,6 +78,13 @@ spring:
               filters:
                 - SetPath=/v3/api-docs
                 - PreserveHostHeader
+            - id: recommendation-service-docs
+              uri: lb://recommendation-service
+              predicates:
+                - Path=/v3/api-docs/recommendation-service
+              filters:
+                - SetPath=/v3/api-docs
+                - PreserveHostHeader
 
 server:
   port: 8080
@@ -101,3 +112,5 @@ springdoc:
         url: /v3/api-docs/smart-nutrition-service
       - name: Food Waste
         url: /v3/api-docs/food-waste-service
+      - name: Recommendation
+        url: /v3/api-docs/recommendation-service

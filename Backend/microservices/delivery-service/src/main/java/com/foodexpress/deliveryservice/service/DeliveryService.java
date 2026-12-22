@@ -7,6 +7,7 @@ import com.foodexpress.deliveryservice.entity.DeliveryStatusHistory;
 import com.foodexpress.deliveryservice.entity.Driver;
 import com.foodexpress.deliveryservice.exception.ConflictException;
 import com.foodexpress.deliveryservice.exception.NotFoundException;
+import com.foodexpress.deliveryservice.messaging.DeliveryEventPublisher;
 import com.foodexpress.deliveryservice.repository.DeliveryRepository;
 import com.foodexpress.deliveryservice.repository.DeliveryStatusHistoryRepository;
 import com.foodexpress.deliveryservice.repository.DriverRepository;
@@ -39,13 +40,16 @@ public class DeliveryService {
     private final DriverRepository drivers;
     private final DeliveryStatusHistoryRepository history;
     private final RemoteDirectory remote; // appels synchrones vers User et Restaurant
+    private final DeliveryEventPublisher eventPublisher;
 
     public DeliveryService(DeliveryRepository deliveries, DriverRepository drivers,
-                           DeliveryStatusHistoryRepository history, RemoteDirectory remote) {
+                           DeliveryStatusHistoryRepository history, RemoteDirectory remote,
+                           DeliveryEventPublisher eventPublisher) {
         this.deliveries = deliveries;
         this.drivers = drivers;
         this.history = history;
         this.remote = remote;
+        this.eventPublisher = eventPublisher;
     }
 
     // ---- livraisons ----
@@ -101,6 +105,7 @@ public class DeliveryService {
         d.setAssignedAt(LocalDateTime.now());
         driver.setAvailable(false);
         addHistory(d, "Affectée au livreur " + driverId);
+        eventPublisher.publishStatusChanged(d);
         return DeliveryResponse.from(d);
     }
 
@@ -117,6 +122,7 @@ public class DeliveryService {
         if ((next == DeliveryStatus.DELIVERED || next == DeliveryStatus.CANCELLED) && d.getDriver() != null) {
             d.getDriver().setAvailable(true);
         }
+        eventPublisher.publishStatusChanged(d);
         return DeliveryResponse.from(d);
     }
 

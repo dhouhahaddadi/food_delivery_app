@@ -15,6 +15,7 @@ import tn.esprit.restaurant_service.entity.RestaurantStatus;
 import tn.esprit.restaurant_service.exception.BusinessValidationException;
 import tn.esprit.restaurant_service.exception.ResourceNotFoundException;
 import tn.esprit.restaurant_service.mapper.CatalogMapper;
+import tn.esprit.restaurant_service.messaging.RestaurantEventPublisher;
 import tn.esprit.restaurant_service.repository.DishRepository;
 
 import java.util.ArrayList;
@@ -32,13 +33,16 @@ public class DishService {
 	private final RestaurantService restaurantService;
 	private final CatalogService catalogService;
 	private final DishRepository dishRepository;
+	private final RestaurantEventPublisher eventPublisher;
 
 	public DishService(RestaurantService restaurantService,
 					   CatalogService catalogService,
-					   DishRepository dishRepository) {
+					   DishRepository dishRepository,
+					   RestaurantEventPublisher eventPublisher) {
 		this.restaurantService = restaurantService;
 		this.catalogService = catalogService;
 		this.dishRepository = dishRepository;
+		this.eventPublisher = eventPublisher;
 	}
 
 	public DishResponse findById(Long dishId) {
@@ -77,7 +81,11 @@ public class DishService {
 	public DishResponse changeAvailability(Long dishId, boolean available) {
 		Dish dish = getDish(dishId);
 		dish.setAvailable(available);
-		return CatalogMapper.toResponse(dishRepository.saveAndFlush(dish));
+		Dish saved = dishRepository.saveAndFlush(dish);
+		if (!available) {
+			eventPublisher.publishDishDeleted(saved.getId(), saved.getRestaurant().getId());
+		}
+		return CatalogMapper.toResponse(saved);
 	}
 
 	// POST /api/dishes/check-availability : appel interne avant de valider une commande.

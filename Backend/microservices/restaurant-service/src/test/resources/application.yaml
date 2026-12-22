@@ -12,3 +12,6 @@ spring:
 eureka:
   client:
     enabled: false
+
+spring.rabbitmq.listener.simple.auto-startup: false
+restaurant.rabbitmq.enabled: false

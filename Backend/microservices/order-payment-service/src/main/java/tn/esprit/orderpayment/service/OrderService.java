@@ -13,6 +13,7 @@ import tn.esprit.orderpayment.entity.OrderStatus;
 import tn.esprit.orderpayment.exception.ConflictException;
 import tn.esprit.orderpayment.exception.ResourceNotFoundException;
 import tn.esprit.orderpayment.mapper.OrderMapper;
+import tn.esprit.orderpayment.messaging.OrderEventPublisher;
 import tn.esprit.orderpayment.repository.OrderRepository;
 
 import java.math.BigDecimal;
@@ -27,10 +28,12 @@ public class OrderService {
 
 	private final OrderRepository orderRepository;
 	private final RemoteCatalog remote; // appels synchrones vers les autres services
+	private final OrderEventPublisher eventPublisher;
 
-	public OrderService(OrderRepository orderRepository, RemoteCatalog remote) {
+	public OrderService(OrderRepository orderRepository, RemoteCatalog remote, OrderEventPublisher eventPublisher) {
 		this.orderRepository = orderRepository;
 		this.remote = remote;
+		this.eventPublisher = eventPublisher;
 	}
 
 	// POST /orders : crée un panier (commande au statut CART)
@@ -122,6 +125,7 @@ public class OrderService {
 
 		order.setStatus(OrderStatus.CONFIRMED);
 		Order saved = orderRepository.save(order);
+		eventPublisher.publishOrderCreated(saved);
 		return OrderMapper.toResponse(saved);
 	}
 

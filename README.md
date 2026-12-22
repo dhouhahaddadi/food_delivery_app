@@ -1,11 +1,11 @@
-# FoodExpress
+# YummyGo
 
-Plateforme web de commande de repas et de livraison pour un restaurant, construite sur une architecture microservices.
+Plateforme web de commande de repas et de livraison, construite sur une architecture microservices.
 
 
 ## Sujet
 
-FoodExpress permet aux clients d'un restaurant de commander en ligne et d'être livrés par les propres livreurs du restaurant, sans dépendre d'une plateforme tierce. Le client consulte le menu, commande, paie (paiement simulé ou en mode test) et suit sa livraison. Le restaurant gère son catalogue, ses commandes et ses livreurs.
+YummyGo permet aux clients de commander en ligne et d'être livrés par les livreurs du restaurant, sans dépendre d'une plateforme tierce. Le client consulte le menu, commande, paie (paiement simulé ou en mode test) et suit sa livraison. Le restaurant gère son catalogue, ses commandes et ses livreurs.
 
 Valeur ajoutée :
 - recommandations personnalisées de plats
@@ -44,13 +44,13 @@ Toute la plateforme est conteneurisée avec Docker Compose. Le navigateur (React
 
 | N° | Microservice | Technologie | Base | Responsabilité |
 |----|--------------|-------------|------|----------------|
-| 1 | User Service | Spring Boot | PostgreSQL | Profils, adresses, rôles applicatifs |
-| 2 | Restaurant Service | Spring Boot | PostgreSQL | Restaurant, menus, catégories, plats, prix, disponibilité |
-| 3 | Order & Payment Service | Spring Boot | PostgreSQL | Paniers, commandes, paiements |
-| 4 | Delivery Service | Spring Boot | PostgreSQL | Livreurs du restaurant, affectation, suivi |
-| 5 | Recommendation Service | FastAPI, Scikit-learn | MongoDB | Suggestions personnalisées |
-| 6 | Food Waste Reduction | Spring Boot | PostgreSQL | Offres anti-gaspillage |
-| 7 | Smart Nutrition Service | Spring Boot | PostgreSQL | Valeurs nutritionnelles, allergènes, filtres |
+| 1 | User Service | Spring Boot (`8082`) | PostgreSQL (`user_db`) | Profils, adresses, rôles applicatifs |
+| 2 | Restaurant Service | Spring Boot (`8081`) | PostgreSQL (`restaurant_db`) | Restaurant, menus, catégories, plats, prix, disponibilité |
+| 3 | Order & Payment Service | Spring Boot (`8084`) | PostgreSQL (`order_payment_db`) | Paniers, commandes, paiements |
+| 4 | Delivery Service | Spring Boot (`8083`) | PostgreSQL (`delivery_db`) | Livreurs du restaurant, affectation, suivi |
+| 5 | Recommendation Service | FastAPI, Scikit-learn (`8087`) | MongoDB (`recommendation_db`) | Suggestions personnalisées |
+| 6 | Food Waste Reduction | Spring Boot (`8086`) | PostgreSQL (`food_waste_db`) | Offres anti-gaspillage |
+| 7 | Smart Nutrition Service | Spring Boot (`8085`) | PostgreSQL (`nutrition_db`) | Valeurs nutritionnelles, allergènes, filtres |
 
 ### Infrastructure
 

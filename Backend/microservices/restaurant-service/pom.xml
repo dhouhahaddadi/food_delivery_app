@@ -96,6 +96,12 @@
 			<artifactId>spring-boot-starter-webmvc-test</artifactId>
 			<scope>test</scope>
 		</dependency>
+		<!-- Messagerie asynchrone RabbitMQ -->
+		<dependency>
+			<groupId>org.springframework.amqp</groupId>
+			<artifactId>spring-rabbit</artifactId>
+			<version>4.1.2</version>
+		</dependency>
 		<!-- Base en mémoire pour les tests : ni PostgreSQL ni Eureka nécessaires -->
 		<dependency>
 			<groupId>com.h2database</groupId>

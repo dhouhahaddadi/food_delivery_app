@@ -15,9 +15,22 @@ spring:
       hibernate:
         # Charge catégories et plats par lots (évite une requête par élément dans GET /menu)
         default_batch_fetch_size: 50
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        auto-startup: ${RABBITMQ_ENABLED:false}
 
 server:
   port: 8081
+
+restaurant:
+  rabbitmq:
+    enabled: ${RABBITMQ_ENABLED:false}
+    exchange: ${YUMMYGO_EVENTS_EXCHANGE:yummygo.events}
 
 eureka:
   client:
