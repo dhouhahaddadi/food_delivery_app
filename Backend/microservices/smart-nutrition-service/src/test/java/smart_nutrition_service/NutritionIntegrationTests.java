@@ -28,6 +28,8 @@ class NutritionIntegrationTests {
 
     @Autowired
     MockMvc mvc;
+    @Autowired
+    smart_nutrition_service.messaging.NutritionEventListener eventListener;
 
     @BeforeEach
     void dishes() {
@@ -88,6 +90,28 @@ class NutritionIntegrationTests {
     @Test
     void referentielDes14Allergenes() throws Exception {
         mvc.perform(get("/nutrition/allergens")).andExpect(jsonPath("$.length()").value(14));
+    }
+
+    @Test
+    void dishDeletedIdempotentEtFiltreVerifiedOnly() throws Exception {
+        save(8, 1, 420, "").andExpect(status().isCreated());
+        mvc.perform(get("/nutrition/dishes?verifiedOnly=true&restaurantId=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.dishId==8)]").isEmpty());
+
+        mvc.perform(patch("/nutrition/dishes/8/verification").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"VERIFIED\"}")).andExpect(status().isOk());
+        mvc.perform(get("/nutrition/dishes?verifiedOnly=true&restaurantId=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.dishId==8)]").isNotEmpty());
+
+        var event = java.util.Map.<String, Object>of(
+                "eventId", "evt-dish-del-8",
+                "eventType", "DishDeleted",
+                "payload", java.util.Map.of("dishId", 8L, "restaurantId", 1L));
+        eventListener.onDishDeleted(event);
+        eventListener.onDishDeleted(event);
+        mvc.perform(get("/nutrition/dishes/8")).andExpect(status().isNotFound());
     }
 
     private ResultActions save(long dish, long restaurant, int calories, String allergens) throws Exception {

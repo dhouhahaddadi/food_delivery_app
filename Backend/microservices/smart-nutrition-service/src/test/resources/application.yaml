@@ -18,3 +18,6 @@ server:
 eureka:
   client:
     enabled: false
+
+spring.rabbitmq.listener.simple.auto-startup: false
+smart-nutrition.rabbitmq.enabled: false

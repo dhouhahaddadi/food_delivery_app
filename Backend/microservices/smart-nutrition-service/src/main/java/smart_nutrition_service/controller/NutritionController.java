@@ -10,11 +10,11 @@ public class NutritionController {
 
     @GetMapping("/ping")
     public String ping() {
-        return "Smart Nutrition Service is up and running!";
+        return "YummyGo Smart Nutrition Service is up and running!";
     }
 
     @GetMapping
     public String index() {
-        return "Smart Nutrition Service is up and running!";
+        return "YummyGo Smart Nutrition Service is up and running!";
     }
 }

@@ -18,6 +18,7 @@ import smart_nutrition_service.entity.DishAllergen;
 import smart_nutrition_service.entity.NutritionInfo;
 import smart_nutrition_service.entity.VerificationStatus;
 import smart_nutrition_service.exception.ApiException;
+import smart_nutrition_service.messaging.NutritionEventPublisher;
 import smart_nutrition_service.repository.AllergenRepository;
 import smart_nutrition_service.repository.DishAllergenRepository;
 import smart_nutrition_service.repository.NutritionInfoRepository;
@@ -40,6 +41,7 @@ public class NutritionService {
     private final AllergenRepository allergens;
     private final RestaurantClient restaurantClient;
     private final RemoteCaller remote;
+    private final NutritionEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public NutritionResponse get(Long dishId) {
@@ -49,10 +51,22 @@ public class NutritionService {
     /** Un plat qui contient l'allergène, même à l'état de traces (MAY_CONTAIN), est écarté. */
     @Transactional(readOnly = true)
     public List<NutritionResponse> search(Integer maxCalories, Set<String> excludeAllergens) {
+        return search(maxCalories, excludeAllergens, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<NutritionResponse> search(Integer maxCalories, Set<String> excludeAllergens,
+                                          Long restaurantId, Boolean verifiedOnly) {
         Set<String> excluded = excludeAllergens == null ? Set.of()
                 : excludeAllergens.stream().map(this::findAllergen).map(Allergen::getCode).collect(Collectors.toSet());
         List<NutritionInfo> found = infos.findByCaloriesKcalLessThanEqualOrderByCaloriesKcal(
                 maxCalories == null ? Integer.MAX_VALUE : maxCalories);
+        if (restaurantId != null) {
+            found = found.stream().filter(n -> restaurantId.equals(n.getRestaurantId())).toList();
+        }
+        if (Boolean.TRUE.equals(verifiedOnly)) {
+            found = found.stream().filter(n -> n.getVerificationStatus() == VerificationStatus.VERIFIED).toList();
+        }
         Map<Long, List<DishAllergen>> byDish = dishAllergens
                 .findByDishIdIn(found.stream().map(NutritionInfo::getDishId).toList()).stream()
                 .collect(Collectors.groupingBy(DishAllergen::getDishId));
@@ -98,20 +112,32 @@ public class NutritionService {
         infos.saveAndFlush(n);
 
         dishAllergens.deleteForDish(dishId);
-        return new Saved(NutritionResponse.from(n, dishAllergens.saveAll(declared)), existing.isEmpty());
+        NutritionResponse savedResponse = NutritionResponse.from(n, dishAllergens.saveAll(declared));
+        eventPublisher.publishUpdated(savedResponse);
+        return new Saved(savedResponse, existing.isEmpty());
     }
 
     public NutritionResponse verify(Long dishId, VerificationStatus status) {
         NutritionInfo n = find(dishId);
         n.setVerificationStatus(status);
         n.setUpdatedAt(Instant.now());
-        return NutritionResponse.from(n, dishAllergens.findByDishId(dishId));
+        NutritionResponse response = NutritionResponse.from(n, dishAllergens.findByDishId(dishId));
+        eventPublisher.publishUpdated(response);
+        return response;
     }
 
-    /** Servira aussi au listener RabbitMQ de DishDeleted. */
+    /** Suppression via REST (404 si absent). */
     public void delete(Long dishId) {
         infos.delete(find(dishId));
         dishAllergens.deleteForDish(dishId);
+    }
+
+    /** Suppression idempotente via événement RabbitMQ DishDeleted. */
+    public void deleteIfPresent(Long dishId) {
+        infos.findByDishId(dishId).ifPresent(info -> {
+            infos.delete(info);
+            dishAllergens.deleteForDish(dishId);
+        });
     }
 
     @Transactional(readOnly = true)

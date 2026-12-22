@@ -1,0 +1,21 @@
+# Base PostgreSQL et RabbitMQ locaux pour le Smart Nutrition Service (YummyGo)
+services:
+  nutrition-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: nutrition_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - nutrition-db-data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+volumes:
+  nutrition-db-data:

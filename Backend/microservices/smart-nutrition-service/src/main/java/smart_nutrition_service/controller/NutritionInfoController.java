@@ -1,5 +1,6 @@
 package smart_nutrition_service.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +19,7 @@ import java.util.Set;
 @RestController
 @RequestMapping("/nutrition")
 @RequiredArgsConstructor
+@Tag(name = "Smart Nutrition", description = "Gestion des valeurs nutritionnelles, allergènes et filtrage des plats (YummyGo)")
 public class NutritionInfoController {
 
     private final NutritionService service;
@@ -27,11 +29,13 @@ public class NutritionInfoController {
         return service.get(dishId);
     }
 
-    /** Exemple : /nutrition/dishes?maxCalories=600&excludeAllergens=GLUTEN,MILK */
+    /** Exemple : /nutrition/dishes?maxCalories=600&excludeAllergens=GLUTEN,MILK&restaurantId=1&verifiedOnly=true */
     @GetMapping("/dishes")
     public List<NutritionResponse> search(@RequestParam(required = false) @PositiveOrZero Integer maxCalories,
-                                          @RequestParam(required = false) Set<String> excludeAllergens) {
-        return service.search(maxCalories, excludeAllergens);
+                                          @RequestParam(required = false) Set<String> excludeAllergens,
+                                          @RequestParam(required = false) Long restaurantId,
+                                          @RequestParam(required = false) Boolean verifiedOnly) {
+        return service.search(maxCalories, excludeAllergens, restaurantId, verifiedOnly);
     }
 
     /** Crée (201) ou remplace (200) la fiche, après vérification du plat auprès de restaurant-service. */
