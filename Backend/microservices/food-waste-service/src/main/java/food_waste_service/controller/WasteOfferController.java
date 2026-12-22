@@ -2,6 +2,8 @@ package food_waste_service.controller;
 
 import food_waste_service.dto.*;
 import food_waste_service.service.WasteOfferService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -12,6 +14,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/food-waste")
 @RequiredArgsConstructor
+@Tag(name = "Food Waste Reduction", description = "Gestion des offres anti-gaspillage, réservations atomiques et métriques (YummyGo)")
 public class WasteOfferController {
 
     private final WasteOfferService service;

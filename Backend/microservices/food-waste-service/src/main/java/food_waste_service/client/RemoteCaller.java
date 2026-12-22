@@ -2,21 +2,16 @@ package food_waste_service.client;
 
 import feign.FeignException;
 import feign.codec.DecodeException;
+import food_waste_service.exception.BadGatewayException;
+import food_waste_service.exception.ServiceUnavailableException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.stereotype.Component;
-import food_waste_service.exception.BadGatewayException;
-import food_waste_service.exception.ServiceUnavailableException;
 
 import java.util.function.Supplier;
 
 /**
  * Point de passage unique des appels OpenFeign : circuit breaker et traduction des erreurs distantes.
- * <ul>
- *   <li>404 et 409 : réponses métier, laissées à l'appelant (FeignException.NotFound / Conflict) ;</li>
- *   <li>service arrêté, absent d'Eureka, trop lent, en erreur 5xx ou circuit ouvert : 503 ;</li>
- *   <li>réponse illisible ou requête refusée par le service distant : 502.</li>
- * </ul>
  */
 @Component
 public class RemoteCaller {

@@ -20,8 +20,22 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        auto-startup: ${RABBITMQ_ENABLED:false}
 server:
   port: 8086
+
+food-waste:
+  expiration-check-ms: 60000
+  reservation-ttl-seconds: 900
+  rabbitmq:
+    exchange: ${YUMMYGO_EVENTS_EXCHANGE:yummygo.events}
 eureka:
   client:
     service-url:

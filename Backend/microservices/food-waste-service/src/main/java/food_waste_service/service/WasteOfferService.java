@@ -179,12 +179,24 @@ public class WasteOfferService {
         }
     }
 
+    @org.springframework.beans.factory.annotation.Value("${food-waste.reservation-ttl-seconds:900}")
+    private long reservationTtlSeconds = 900;
+
     /** Tâche planifiée : passe les offres échues à EXPIRED et compte leurs invendus. */
     @Scheduled(fixedDelayString = "${food-waste.expiration-check-ms:60000}")
     public void expireOffers() {
         for (WasteOffer o : offers.findByStatusAndExpiresAtLessThanEqual(OfferStatus.ACTIVE, Instant.now())) {
             o.setStatus(OfferStatus.EXPIRED);
             addExpired(o, o.getQuantityAvailable());
+        }
+    }
+
+    /** Tâche planifiée : libère les réservations non confirmées après expiration du délai (TTL). */
+    @Scheduled(fixedDelayString = "${food-waste.expiration-check-ms:60000}")
+    public void releaseExpiredReservations() {
+        Instant cutoff = Instant.now().minusSeconds(reservationTtlSeconds);
+        for (WasteOfferPurchase p : purchases.findByStatusAndReservedAtBefore(PurchaseStatus.RESERVED, cutoff)) {
+            release(p);
         }
     }
 

@@ -1,5 +1,7 @@
 package food_waste_service;
 
+import food_waste_service.messaging.WasteEventListener;
+import food_waste_service.repository.WasteOfferPurchaseRepository;
 import food_waste_service.repository.WasteOfferRepository;
 import food_waste_service.service.WasteOfferService;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,6 +45,10 @@ class WasteOfferIntegrationTests {
     WasteOfferService service;
     @Autowired
     WasteOfferRepository offers;
+    @Autowired
+    WasteOfferPurchaseRepository purchases;
+    @Autowired
+    WasteEventListener eventListener;
 
     long dish;
 
@@ -151,6 +157,45 @@ class WasteOfferIntegrationTests {
         pool.shutdown();
         assertThat(accepted).isBetween(1L, 3L);
         quantity(offer, (int) (3 - accepted));
+    }
+
+    @Test
+    void evenementsRabbitMqIdempotentsEtTtlReservation() throws Exception {
+        long offer = createdOffer(5);
+        long order1 = 8000 + dish;
+        reserve(offer, order1, 2).andExpect(status().isCreated());
+
+        // OrderPaid reçu deux fois : traité une seule fois (idempotence)
+        var paidEvent = java.util.Map.<String, Object>of(
+                "eventId", "evt-paid-" + order1,
+                "eventType", "OrderPaid",
+                "payload", java.util.Map.of("orderId", order1));
+        eventListener.onOrderPaid(paidEvent);
+        eventListener.onOrderPaid(paidEvent);
+        mvc.perform(get("/food-waste/offers/" + offer)).andExpect(jsonPath("$.quantitySold").value(2));
+
+        // Réservation expirée par TTL -> libérée automatiquement
+        long order2 = 9000 + dish;
+        reserve(offer, order2, 1).andExpect(status().isCreated());
+        quantity(offer, 2);
+        var purchase = purchases.findByOrderIdAndStatus(order2, food_waste_service.entity.PurchaseStatus.RESERVED).get(0);
+        purchase.setReservedAt(Instant.now().minusSeconds(3600));
+        purchases.save(purchase);
+
+        service.releaseExpiredReservations();
+        quantity(offer, 3);
+
+        // PaymentFailed idempotent
+        long order3 = 9500 + dish;
+        reserve(offer, order3, 1).andExpect(status().isCreated());
+        quantity(offer, 2);
+        var failedEvent = java.util.Map.<String, Object>of(
+                "eventId", "evt-fail-" + order3,
+                "eventType", "PaymentFailed",
+                "payload", java.util.Map.of("orderId", order3));
+        eventListener.onPaymentFailed(failedEvent);
+        eventListener.onPaymentFailed(failedEvent);
+        quantity(offer, 3);
     }
 
     // ---- outils ----

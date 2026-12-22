@@ -10,11 +10,11 @@ public class FoodWasteController {
 
     @GetMapping("/ping")
     public String ping() {
-        return "Food Waste Reduction Service is up and running!";
+        return "YummyGo Food Waste Reduction Service is up and running!";
     }
 
     @GetMapping
     public String index() {
-        return "Food Waste Reduction Service is up and running!";
+        return "YummyGo Food Waste Reduction Service is up and running!";
     }
 }
