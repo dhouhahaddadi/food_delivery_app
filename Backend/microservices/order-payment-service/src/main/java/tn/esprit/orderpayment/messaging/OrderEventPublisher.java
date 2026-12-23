@@ -83,7 +83,7 @@ public class OrderEventPublisher {
         );
         try {
             rabbitTemplate.convertAndSend(exchange, routingKey, envelope);
-            log.debug("Événement {} publié pour orderId={}", eventType, aggregateId);
+            log.info("Notification envoyée à RabbitMQ — {} (routingKey={}) pour orderId={}", eventType, routingKey, aggregateId);
         } catch (Exception exc) {
             log.warn("Impossible de publier {} (orderId={}) : {}", eventType, aggregateId, exc.getMessage());
         }

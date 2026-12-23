@@ -79,3 +79,18 @@ def test_graceful_degradation_and_dish_deleted(client, monkeypatch):
     assert [i["dishId"] for i in rec["items"]] == [99]
 
     assert process_event_payload({"eventId": "evt-del-99", "eventType": "DishDeleted", "payload": {"dishId": 99}}) is True
+
+
+def test_order_paid_ignored_to_avoid_double_counting(mock_mongo_and_infra):
+    # OrderPaid ne doit pas créer d'interaction (seul OrderItemPurchased est traité)
+    assert process_event_payload({
+        "eventId": "evt-paid-1", "eventType": "OrderPaid",
+        "payload": {"userId": 5, "restaurantId": 10, "items": [{"dishId": 1, "quantity": 1}]},
+    }) is True
+    assert mock_mongo_and_infra.interactions.count_documents({"user_id": 5}) == 0
+
+    assert process_event_payload({
+        "eventId": "evt-purchased-1", "eventType": "OrderItemPurchased",
+        "payload": {"userId": 5, "restaurantId": 10, "items": [{"dishId": 1, "quantity": 1}]},
+    }) is True
+    assert mock_mongo_and_infra.interactions.count_documents({"user_id": 5}) == 1

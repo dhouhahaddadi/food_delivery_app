@@ -53,7 +53,7 @@ public class DeliveryEventPublisher {
         );
         try {
             rabbitTemplate.convertAndSend(exchange, RabbitMQConfig.ROUTING_KEY_STATUS_CHANGED, envelope);
-            log.debug("Événement DeliveryStatusChanged publié pour deliveryId={} ({})", delivery.getId(), delivery.getStatus());
+            log.info("Notification envoyée à RabbitMQ — DeliveryStatusChanged pour deliveryId={} ({})", delivery.getId(), delivery.getStatus());
         } catch (Exception exc) {
             log.warn("Impossible de publier DeliveryStatusChanged (deliveryId={}) : {}", delivery.getId(), exc.getMessage());
         }

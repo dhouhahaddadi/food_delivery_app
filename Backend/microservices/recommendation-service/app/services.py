@@ -196,7 +196,7 @@ def process_event_payload(event: Dict[str, Any]) -> bool:
     payload = event.get("payload") or {}
     now = datetime.now(timezone.utc)
 
-    if event_type in ("OrderPaid", "OrderItemPurchased"):
+    if event_type == "OrderItemPurchased":
         user_id = payload.get("userId")
         items = payload.get("items") or payload.get("plats") or []
         if not items and payload.get("dishId") is not None:
@@ -258,21 +258,41 @@ class RabbitMQConsumer:
             self._task = asyncio.create_task(self._consume_loop())
 
     async def _consume_loop(self) -> None:
-        try:
-            self._connection = await aio_pika.connect_robust(settings.rabbitmq_url, timeout=5)
-            channel = await self._connection.channel()
-            exchange = await channel.declare_exchange(settings.rabbitmq_exchange, aio_pika.ExchangeType.TOPIC, durable=True)
-            queue = await channel.declare_queue("recommendation.events", durable=True)
-            for key in ("order.paid", "order.item.purchased", "nutrition.info.updated", "restaurant.dish.deleted"):
-                await queue.bind(exchange, routing_key=key)
-            async with queue.iterator() as queue_iter:
-                async for message in queue_iter:
-                    async with message.process():
-                        process_event_payload(json.loads(message.body.decode("utf-8")))
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            logger.warning("RabbitMQ indisponible (%s) — mode REST uniquement.", exc)
+        while True:
+            try:
+                self._connection = await aio_pika.connect_robust(settings.rabbitmq_url, timeout=5)
+                channel = await self._connection.channel()
+                exchange = await channel.declare_exchange(settings.rabbitmq_exchange, aio_pika.ExchangeType.TOPIC, durable=True)
+                dlx = await channel.declare_exchange(f"{settings.rabbitmq_exchange}.dlx", aio_pika.ExchangeType.DIRECT, durable=True)
+                dlq = await channel.declare_queue("recommendation.events.dlq", durable=True)
+                await dlq.bind(dlx, routing_key="recommendation.events.dlq")
+                queue = await channel.declare_queue(
+                    "recommendation.events",
+                    durable=True,
+                    arguments={
+                        "x-dead-letter-exchange": f"{settings.rabbitmq_exchange}.dlx",
+                        "x-dead-letter-routing-key": "recommendation.events.dlq",
+                    },
+                )
+                for key in ("order.item.purchased", "nutrition.info.updated", "restaurant.dish.deleted"):
+                    await queue.bind(exchange, routing_key=key)
+                logger.info("Connecté à RabbitMQ — écoute de la queue recommendation.events")
+                async with queue.iterator() as queue_iter:
+                    async for message in queue_iter:
+                        async with message.process(requeue=False):
+                            payload = json.loads(message.body.decode("utf-8"))
+                            processed = process_event_payload(payload)
+                            logger.info(
+                                "Événement RabbitMQ %s (%s) — traité=%s",
+                                payload.get("eventType"),
+                                payload.get("eventId"),
+                                processed,
+                            )
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                logger.warning("RabbitMQ indisponible (%s) — nouvelle tentative dans 5s.", exc)
+                await asyncio.sleep(5)
 
     async def stop(self) -> None:
         if self._task:

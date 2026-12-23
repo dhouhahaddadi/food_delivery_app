@@ -92,7 +92,7 @@ spring:
                 - PreserveHostHeader
 
 server:
-  port: 8080
+  port: 8090
 
 eureka:
   client:
@@ -101,7 +101,7 @@ eureka:
   instance:
     prefer-ip-address: true
 
-# Page commune : http://localhost:8080/swagger-ui.html (liste déroulante en haut à droite)
+# Page commune : http://localhost:8090/swagger-ui.html (liste déroulante en haut à droite)
 springdoc:
   swagger-ui:
     urls:

@@ -29,11 +29,9 @@ public class RestaurantEventPublisher {
 	private String exchange;
 
 	public void publishOrderReadyForDelivery(Long orderId, Long restaurantId, Long userId) {
-		Map<String, Object> payload = Map.of(
-				"orderId", orderId,
-				"restaurantId", restaurantId,
-				"userId", userId != null ? userId : 0L
-		);
+		Map<String, Object> payload = userId != null
+				? Map.of("orderId", orderId, "restaurantId", restaurantId, "userId", userId)
+				: Map.of("orderId", orderId, "restaurantId", restaurantId);
 		publish("OrderReadyForDelivery", String.valueOf(orderId), RabbitMQConfig.ROUTING_KEY_ORDER_READY, payload);
 	}
 
@@ -59,7 +57,7 @@ public class RestaurantEventPublisher {
 		);
 		try {
 			rabbitTemplate.convertAndSend(exchange, routingKey, envelope);
-			log.debug("Événement {} publié pour aggregateId={}", eventType, aggregateId);
+			log.info("Notification envoyée à RabbitMQ — {} (routingKey={}) pour aggregateId={}", eventType, routingKey, aggregateId);
 		} catch (Exception exc) {
 			log.warn("Impossible de publier {} ({}) : {}", eventType, aggregateId, exc.getMessage());
 		}

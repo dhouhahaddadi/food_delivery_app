@@ -56,7 +56,7 @@ public class NutritionEventPublisher {
         );
         try {
             rabbitTemplate.convertAndSend(exchange, RabbitMQConfig.ROUTING_KEY_NUTRITION_UPDATED, envelope);
-            log.debug("Événement NutritionInfoUpdated publié pour dishId={}", response.dishId());
+            log.info("Notification envoyée à RabbitMQ — NutritionInfoUpdated pour dishId={}", response.dishId());
         } catch (Exception exc) {
             log.warn("Impossible de publier NutritionInfoUpdated pour dishId={} : {}", response.dishId(), exc.getMessage());
         }

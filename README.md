@@ -123,11 +123,12 @@ food_delivery_app/
 - Docker et Docker Compose
 - Python 3.10+ (pour Recommendation Service)
 
-### Plateforme complète
+### Build Maven des microservices
 
-```bash
-cd Backend/microservices/eureka-server && ./mvnw spring-boot:run
-cd Backend/microservices/api-gateway   && ./mvnw spring-boot:run
+Depuis la racine du dépôt :
+
+```powershell
+mvn -f Backend\microservices\pom.xml clean verify
 ```
 
 Puis lancer chaque microservice (voir `Documentation/README.md`).

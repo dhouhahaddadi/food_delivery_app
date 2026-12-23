@@ -9,17 +9,30 @@
 
 Versions communes : **Java 17**, **Spring Boot 4.2.0**, **Spring Cloud 2026.0.0**.
 
-### Démarrage (dans cet ordre)
+### Build Maven
 
-```bash
-cd Backend/microservices/eureka-server && ./mvnw spring-boot:run
-cd Backend/microservices/api-gateway   && ./mvnw spring-boot:run
+Depuis la racine du dépôt, compilez et testez les microservices avec le POM agrégateur :
+
+```powershell
+mvn -f Backend\microservices\pom.xml clean verify
 ```
 
-Puis lancez vos services. Attendez ~30 s : ils apparaissent sur http://localhost:8761.
+### Démarrage (un terminal par commande)
+
+Depuis la racine du dépôt, démarrez les services dans cet ordre :
+
+```powershell
+mvn -f Backend\microservices\pom.xml -pl eureka-server spring-boot:run
+mvn -f Backend\microservices\pom.xml -pl api-gateway spring-boot:run
+mvn -f Backend\microservices\pom.xml -pl restaurant-service spring-boot:run
+```
+
+Le service restaurant nécessite PostgreSQL disponible sur `localhost:5432` avec une base `restaurant_db`. Les identifiants sont configurables avec `DB_USERNAME` et `DB_PASSWORD` (valeurs par défaut : `postgres`).
+
+Attendez environ 30 secondes : les services doivent apparaître sur http://localhost:8761.
 
 > Si le port 8080 est déjà occupé sur votre machine (ex. Oracle Database / TNSLSNR),
-> lancez la gateway sur un autre port : `./mvnw spring-boot:run -Dspring-boot.run.arguments=--server.port=8090`
+> lancez la gateway sur un autre port : `mvn -f Backend\microservices\pom.xml -pl api-gateway spring-boot:run "-Dspring-boot.run.arguments=--server.port=8090"`
 
 ## Brancher votre service
 
