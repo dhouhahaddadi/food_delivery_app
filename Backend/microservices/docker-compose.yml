@@ -1,0 +1,212 @@
+# YummyGo : toute la plateforme dans Docker
+#
+# Depuis le dossier Backend/microservices :
+#   docker compose up -d --build     construit les images et démarre tout
+#   docker compose ps                état des conteneurs
+#   docker compose logs -f delivery-service
+#   docker compose down              arrête tout (les données restent dans les volumes)
+#
+# Dans un conteneur, « localhost » désigne le conteneur lui-même.
+# Chaque service joint donc les autres par leur nom (postgres, rabbitmq, eureka-server, keycloak).
+#
+# Ports ouverts sur le PC : seulement l'infrastructure. Les microservices passent par la Gateway.
+#   8090  API Gateway (Swagger : http://localhost:8090/swagger-ui.html)
+#   8761  Eureka
+#   8180  Keycloak (admin / admin)
+#   15672 RabbitMQ (guest / guest), 5672 AMQP
+#   5433  PostgreSQL (5433 pour ne pas gêner un PostgreSQL déjà installé sur 5432)
+
+# Variables communes aux services Spring Boot
+x-spring-env: &spring-env
+  EUREKA_URL: http://eureka-server:8761/eureka
+  RABBITMQ_HOST: rabbitmq
+  DB_USERNAME: postgres
+  DB_PASSWORD: postgres
+  JAVA_TOOL_OPTIONS: -Xmx256m -XX:+UseSerialGC
+
+# Un service Spring Boot attend que sa base et RabbitMQ soient prêts
+x-spring-depends: &spring-depends
+  postgres:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+  eureka-server:
+    condition: service_started
+
+services:
+
+  # ---------- Infrastructure ----------
+
+  postgres:
+    image: postgres:16
+    container_name: yummygo-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Crée une base par service au premier démarrage
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  recommendation-db:
+    image: mongo:7
+    container_name: yummygo-mongo
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: yummygo-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: yummygo-keycloak
+    # Importe le realm YummyGoKeycloak (client apiGateway, rôles, utilisateurs de test)
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    volumes:
+      # Keycloak 26 déduit le nom du realm du nom du fichier (<realm>-realm.json) :
+      # le fichier doit donc s'appeler YummyGoKeycloak-realm.json dans le conteneur.
+      - ./keycloak/yummygo-realm.json:/opt/keycloak/data/import/YummyGoKeycloak-realm.json:ro
+    ports:
+      - "8180:8080"
+    restart: unless-stopped
+
+  eureka-server:
+    build: ./eureka-server
+    image: yummygo/eureka-server
+    container_name: eureka-server
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m -XX:+UseSerialGC
+    ports:
+      - "8761:8761"
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api-gateway
+    image: yummygo/api-gateway
+    container_name: api-gateway
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka
+      KEYCLOAK_JWK_URI: http://keycloak:8080/realms/YummyGoKeycloak/protocol/openid-connect/certs
+      JAVA_TOOL_OPTIONS: -Xmx256m -XX:+UseSerialGC
+    ports:
+      - "8090:8090"
+    depends_on:
+      eureka-server:
+        condition: service_started
+      keycloak:
+        condition: service_started
+    restart: unless-stopped
+
+  # ---------- Microservices ----------
+
+  restaurant-service:
+    build: ./restaurant-service
+    image: yummygo/restaurant-service
+    container_name: restaurant-service
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/restaurant_db
+    depends_on: *spring-depends
+    restart: unless-stopped
+
+  user-service:
+    build: ./user-service
+    image: yummygo/user-service
+    container_name: user-service
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/user_db
+    depends_on: *spring-depends
+    restart: unless-stopped
+
+  delivery-service:
+    build: ./delivery-service
+    image: yummygo/delivery-service
+    container_name: delivery-service
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/delivery_db
+    depends_on: *spring-depends
+    restart: unless-stopped
+
+  order-payment-service:
+    build: ./order-payment-service
+    image: yummygo/order-payment-service
+    container_name: order-payment-service
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/order_payment_db
+    depends_on: *spring-depends
+    restart: unless-stopped
+
+  smart-nutrition-service:
+    build: ./smart-nutrition-service
+    image: yummygo/smart-nutrition-service
+    container_name: smart-nutrition-service
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/nutrition_db
+    depends_on: *spring-depends
+    restart: unless-stopped
+
+  food-waste-service:
+    build: ./food-waste-service
+    image: yummygo/food-waste-service
+    container_name: food-waste-service
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/food_waste_db
+    depends_on: *spring-depends
+    restart: unless-stopped
+
+  recommendation-service:
+    build: ./recommendation-service
+    image: yummygo/recommendation-service
+    container_name: recommendation-service
+    environment:
+      RECOMMENDATION_MONGODB_URI: mongodb://recommendation-db:27017
+      RECOMMENDATION_RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      RECOMMENDATION_EUREKA_SERVER_URL: http://eureka-server:8761/eureka
+      # Nom enregistré dans Eureka : la Gateway joindra le conteneur par ce nom
+      RECOMMENDATION_EUREKA_INSTANCE_HOST: recommendation-service
+      RECOMMENDATION_RESTAURANT_SERVICE_URL: http://restaurant-service:8081
+      RECOMMENDATION_SMART_NUTRITION_SERVICE_URL: http://smart-nutrition-service:8085
+    depends_on:
+      recommendation-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  mongo-data:
